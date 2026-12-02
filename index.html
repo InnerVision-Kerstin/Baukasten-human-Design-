@@ -581,7 +581,7 @@ const FONT_URLS = {"Lato-Regular": "https://cdn.jsdelivr.net/npm/@fontsource/lat
     tsa: 'Typ, Strategie und Autorität', profil: 'Dein Profil', zentren: 'Die neun Zentren', kanaele: 'Die 36 Kanäle',
     tore: 'Die Tore und ihre Linien', toreKatrin: 'Die Bedeutung der Tore und Linien', marketing: 'Deine Marketing Tore',
     gesundheit: 'Human Design und Gesundheit', basen: 'Die Basen, Töne und Farben', gestirne: 'Deine Gestirne',
-    ernaehrung: 'Ernährung nach Human Design', essen: 'Deine Art zu essen', amino: 'Deine Aminosäuren', variablen: 'Deine Variablen, einfach erklärt', gestirneTore: 'Deine Gestirne und ihre Tore', energie: 'Dein Energieformat', chiron: 'Deine Chiron Wunde', entscheiden: 'So entscheidest du richtig', beruf: 'Dein Weg im Beruf', zusammenfassung: 'Meine Zusammenfassung für dich', business: 'Business Aspekte im Human Design', money: 'Money Tore im Human Design', gestirneBiz: 'Deine Gestirne im Business', lebensaufgabe: 'Deine Lebensaufgabe',
+    ernaehrung: 'Ernährung nach Human Design', essen: 'Deine Art zu essen', amino: 'Deine Aminosäuren', variablen: 'Deine Variablen, einfach erklärt', gestirneTore: 'Deine Gestirne und ihre Tore', energie: 'Dein Energieformat', chiron: 'Deine Chiron Wunde', entscheiden: 'So entscheidest du richtig', beruf: 'Dein Weg im Beruf', zusammenfassung: 'Meine Zusammenfassung für dich', business: 'Business Aspekte im Human Design', money: 'Money Tore im Human Design', gestirneBiz: 'Deine Gestirne im Business', boostCover: 'Deckblatt Business und Marketing Booster', lebensaufgabe: 'Deine Lebensaufgabe',
     bAspekte: 'Business Aspekte im Human Design', bTypen: 'Typen und Linien im Business', bKanaele: 'Deine Kanäle im Business', bMoney: 'Die Money Tore im Human Design', bMarketing: 'Die Marketing Tore im Human Design',
     boostAspekte: 'Dein Human Design im Business', boostMoney: 'Deine Money Tore', boostMarketing: 'Deine Marketing Tore'
   };
@@ -681,6 +681,7 @@ const FONT_URLS = {"Lato-Regular": "https://cdn.jsdelivr.net/npm/@fontsource/lat
       const out = [];
       copied.forEach(p => { this.doc.addPage(p); out.push(p); });
       if (key === 'tore') idx.forEach((i, k) => { if (i === 0) this.rect(out[k], 150, 528, 300, 38, hex('FAF4F2')); });
+      if (/^b[A-Z]/.test(key)) idx.forEach((i, k) => { if (i === 0) this.rect(out[k], 150, 528, 300, 38, hex(key === 'bMoney' || key === 'bMarketing' ? 'FAF4F2' : 'FFFFFF')); });
       // Hinweis Texte Katrin Hager aus der Fußzeile nehmen
       if (key === 'toreKatrin') {
         const fc = hex(this.cur === 'rosaOriginal' ? '6E625A' : '4E4945');
@@ -1355,6 +1356,18 @@ const FONT_URLS = {"Lato-Regular": "https://cdn.jsdelivr.net/npm/@fontsource/lat
       y += 6; txt('Deine Lebensaufgabe ist nichts, das du irgendwann erledigt hast. Du erfüllst sie, indem du sie lebst. Jeden Tag ein Stück. Genau daraus entsteht das Gefühl, dass dein Leben Sinn hat.', { font: this.F.ital });
     }
 
+    // ---------- Trennblätter für den Booster ----------
+    async bizCover(book, title) {
+      const src = await this.book(book), blank = !!title && book === 'bTypen' && src.getPageCount() >= 90;
+      const [p] = await this.addBookPages(book, [blank ? 90 : 1]);
+      if (title) {
+        if (!blank) this.rect(p, 40, 358, W - 80, 92, hex('FFFFFF'));
+        const lines = Array.isArray(title) ? title : [title];
+        lines.forEach((t, i) => { let sz = 32.5; while (this.F.pf.widthOfTextAtSize(t, sz) > W - 120) sz -= 1; this.TC(p, t, W / 2, 397 + i * 40, this.F.pf, sz, hex('2C1F1A')); });
+      }
+      return p;
+    }
+
     // ---------- Chiron Wunde ----------
     chironPage() {
       const ch = this.chart, M = this.map;
@@ -1739,14 +1752,18 @@ const FONT_URLS = {"Lato-Regular": "https://cdn.jsdelivr.net/npm/@fontsource/lat
           const pg = [...m.intro]; [...uniq].sort((x, y) => x - y).forEach(g => pg.push(...(m.gate[g] || [])));
           return this.addBookPages(key, pg);
         }
+        case 'boostCover': return [await this.bizCover('bAspekte')];
         case 'boostAspekte': {
           const B = M.booster, pl = String(ch.profile).split('/'), def = new Set(ch.defined), act = new Set(uniq);
           const out = [];
+          out.push(await this.bizCover('bTypen'));
           out.push(...await this.addBookPages('bTypen', [...(B.typ[ch.type] || []), ...(B.profil['p' + pl[0]] || []), ...(B.profil['d' + pl[1]] || [])]));
           const ap = [];
           ['Kopf', 'Ajna', 'Kehle', 'G', 'Herz', 'Emotion', 'Sakral', 'Wurzel', 'Milz'].forEach(c => ap.push(...(B.zentrum[c + ':' + (def.has(c) ? 'def' : 'offen')] || [])));
           B.torOrder.filter(g => act.has(g)).forEach(g => ap.push(...B.tor[g]));
+          out.push(await this.bizCover('bTypen', ['Business Aspekte', 'im Human Design']));
           out.push(...await this.addBookPages('bAspekte', ap));
+          if (ch.channels.length) out.push(await this.bizCover('bTypen', ['Deine Kanäle', 'im Business']));
           for (const [a, b] of ch.channels) {
             const k = Math.min(a, b) + '-' + Math.max(a, b), e = B.kanal[k];
             if (e) out.push(...await this.addBookPages(e[0], [e[1]]));
@@ -1755,11 +1772,11 @@ const FONT_URLS = {"Lato-Regular": "https://cdn.jsdelivr.net/npm/@fontsource/lat
         }
         case 'boostMoney': {
           const B = M.booster, g1 = ch.P['Jupiter'].gate, g2 = ch.D['Jupiter'].gate;
-          return this.addBookPages('bMoney', [...(B.money[g1] || []), ...(g2 !== g1 ? (B.money[g2] || []) : [])]);
+          return this.addBookPages('bMoney', [1, ...(B.money[g1] || []), ...(g2 !== g1 ? (B.money[g2] || []) : [])]);
         }
         case 'boostMarketing': {
           const B = M.booster, act = new Set(uniq);
-          return this.addBookPages('bMarketing', B.marketingOrder.filter(g => act.has(g)).flatMap(g => B.marketing[g]));
+          return this.addBookPages('bMarketing', [1].concat(B.marketingOrder.filter(g => act.has(g)).flatMap(g => B.marketing[g])));
         }
         case 'gesundheit': {
           const m = M.gesundheit;
@@ -1807,7 +1824,7 @@ const FONT_URLS = {"Lato-Regular": "https://cdn.jsdelivr.net/npm/@fontsource/lat
   }
   const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
-  const ORDER = ['entscheiden', 'lebensaufgabe', 'beruf', 'tsa', 'profil', 'zentren', 'kanaele', 'tore', 'boostAspekte', 'boostMoney', 'boostMarketing', 'gestirneBiz', 'gesundheit', 'essen', 'energie', 'amino', 'variablen', 'gestirneTore', 'chiron', 'gestirne', 'zusammenfassung'];
+  const ORDER = ['boostCover', 'entscheiden', 'lebensaufgabe', 'beruf', 'tsa', 'profil', 'zentren', 'kanaele', 'tore', 'boostAspekte', 'boostMoney', 'boostMarketing', 'gestirneBiz', 'gesundheit', 'essen', 'energie', 'amino', 'variablen', 'gestirneTore', 'chiron', 'gestirne', 'zusammenfassung'];
 
   // Eine Mappe
   async function buildMappe(o) {
@@ -1816,9 +1833,11 @@ const FONT_URLS = {"Lato-Regular": "https://cdn.jsdelivr.net/npm/@fontsource/lat
     if (o.parts.overview) b.overview();
     if (o.parts.activations) b.activations();
     if (o.parts.fear) b.fearPage();
-    const FIRST = ['boostAspekte', 'boostMoney', 'boostMarketing', 'gestirneBiz', 'lebensaufgabe', 'beruf'], LAST = ['entscheiden', 'zusammenfassung'];
-    const ORD = (o.modules.boostAspekte || o.modules.boostMoney || o.modules.boostMarketing) ? FIRST.concat(ORDER.filter(k => !FIRST.includes(k) && !LAST.includes(k)), LAST) : ORDER;
-    for (const k of ORD) if (o.modules[k] && !(k === 'essen' && o.modules.gesundheit === 'ganz')) { b.use((o.colors || {})[k] || o.theme); await b.module(k, o.modules[k]); }
+    const FIRST = ['boostCover', 'boostAspekte', 'boostMoney', 'boostMarketing', 'gestirneBiz', 'lebensaufgabe', 'beruf'], LAST = ['entscheiden', 'zusammenfassung'];
+    const ORD = (o.modules.boostCover || o.modules.boostAspekte || o.modules.boostMoney || o.modules.boostMarketing) ? FIRST.concat(ORDER.filter(k => !FIRST.includes(k) && !LAST.includes(k)), LAST) : ORDER;
+    const BOOST = o.modules.boostAspekte || o.modules.boostMoney || o.modules.boostMarketing;
+    const DIV = { lebensaufgabe: ['Deine Lebensaufgabe'], beruf: ['Dein Weg', 'im Beruf'] };
+    for (const k of ORD) if (o.modules[k] && !(k === 'essen' && o.modules.gesundheit === 'ganz')) { b.use((o.colors || {})[k] || o.theme); if (BOOST && DIV[k]) await b.bizCover('bTypen', DIV[k]); await b.module(k, o.modules[k]); }
     return b.doc.save();
   }
   // Einzelne Dateien
@@ -1864,6 +1883,7 @@ const GROUPS = [
     ['beruf', 'gen', 'Dein Weg im Beruf', 'Typ, Talente, Lebensaufgabe, selbstständig oder angestellt, allein oder im Team, Job Check', false]
   ]],
   ['Business Booster, deine Canva Unterlagen', [
+    ['boostCover', 'own', 'Deckblatt Booster', 'Dein Business und Marketing Booster, ohne Namen, als erstes Blatt', false],
     ['boostAspekte', 'own', 'Business Aspekte', 'Ihr Typ mit Zusammenarbeit und Marketing, ihre Profillinien, alle Zentren, ihre Tore, ihre Kanäle', false],
     ['boostMoney', 'own', 'Money Tore', 'Ihr Jupiter bewusst und unbewusst', false],
     ['boostMarketing', 'own', 'Marketing Tore', 'Ihre Tore im G Zentrum und in der Kehle', false]
@@ -1907,9 +1927,9 @@ const MODES = {
       ['Gestirne und Chiron', 'Deine Gestirne', ['cover', 'overview', 'gestirneTore', 'chiron']]
     ] },
   biz: { h1: 'Dein Business Baukasten', title: 'Dein Human Design im Business', gifts: false,
-    keys: { boostAspekte: true, boostMoney: true, boostMarketing: true, lebensaufgabe: true, beruf: true, zusammenfassung: false },
+    keys: { boostCover: true, boostAspekte: true, boostMoney: true, boostMarketing: true, lebensaufgabe: true, beruf: true, zusammenfassung: false },
     presets: [
-      ['Business und Marketing Booster', 'Dein Business und Marketing Booster', ['boostAspekte', 'boostMoney', 'boostMarketing', 'lebensaufgabe', 'beruf'], '199 €'],
+      ['Business und Marketing Booster', 'Dein Business und Marketing Booster', ['boostCover', 'boostAspekte', 'boostMoney', 'boostMarketing', 'lebensaufgabe', 'beruf'], '199 €'],
       ['Business Aspekte', 'Dein Human Design im Business', ['boostAspekte']],
       ['Money Tore', 'Deine Money Tore', ['boostMoney']],
       ['Marketing Tore', 'Deine Marketing Tore', ['boostMarketing']],
@@ -1944,7 +1964,7 @@ const PRESETS = [
   ['Nur Angsttore', 'Deine Angsttore', ['cover', 'fear'], '25 €'],
   ['Ernährung', 'Deine Ernährung nach Human Design', ['cover', 'essen', 'energie', 'amino']],
   ['Gesundheit und Ernährung', 'Dein Körper und deine Gesundheit', ['cover', 'overview', 'fear', 'gesundheit', 'essen', 'energie', 'amino']],
-  ['Business und Marketing Booster', 'Dein Business und Marketing Booster', ['boostAspekte', 'boostMoney', 'boostMarketing', 'lebensaufgabe', 'beruf'], '199 €'],
+  ['Business und Marketing Booster', 'Dein Business und Marketing Booster', ['boostCover', 'boostAspekte', 'boostMoney', 'boostMarketing', 'lebensaufgabe', 'beruf'], '199 €'],
   ['Money Tore', 'Deine Money Tore', ['boostMoney']],
   ['Below the Line', 'Deine Variablen, einfach erklärt', ['cover', 'variablen']]
 ];
@@ -2115,7 +2135,7 @@ async function download(bytes, name) {
 const fileBase = () => ($('name').value.trim() || 'Kundin').replace(/[^\wäöüÄÖÜß]+/g, '_');
 
 // ---------- Bücher lokal im Browser speichern ----------
-const BOOK_PAGES = { 28: 'tsa', 14: 'profil', 27: 'zentren', 114: 'kanaele', 130: 'tore', 101: 'gesundheit', 4: 'gestirne', 89: 'bTypen', 209: 'bAspekte', 35: 'bKanaele', 129: 'bMoney', 39: 'bMarketing' };
+const BOOK_PAGES = { 28: 'tsa', 14: 'profil', 27: 'zentren', 114: 'kanaele', 130: 'tore', 101: 'gesundheit', 4: 'gestirne', 89: 'bTypen', 90: 'bTypen', 209: 'bAspekte', 35: 'bKanaele', 129: 'bMoney', 39: 'bMarketing' };
 function idb() { return new Promise((res, rej) => { const r = indexedDB.open('innervision_baukasten', 1); r.onupgradeneeded = () => r.result.createObjectStore('books'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
 async function idbGet(k) { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction('books').objectStore('books').get(k); t.onsuccess = () => res(t.result || null); t.onerror = () => rej(t.error); }); }
 async function idbPut(k, v) { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction('books', 'readwrite'); t.objectStore('books').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
@@ -2124,7 +2144,7 @@ async function bookOverview() {
   // alte Bücher, die es nicht mehr gibt, aus dem Speicher nehmen
   for (const k of ['toreKatrin', 'marketing', 'basen', 'ernaehrung', 'business', 'money']) await idbDrop(k);
   const have = [], miss = [];
-  for (const k of Object.values(BOOK_PAGES)) ((await idbGet(k)) ? have : miss).push(HDPdf.BOOKS[k]);
+  for (const k of [...new Set(Object.values(BOOK_PAGES))]) ((await idbGet(k)) ? have : miss).push(HDPdf.BOOKS[k]);
   $('bookStatus').innerHTML = miss.length ? `<b>${have.length} von ${have.length + miss.length} Büchern da.</b> Es fehlen noch ${miss.join(', ')}.` : `<b>Alle ${have.length} Bücher sind da.</b> Du kannst loslegen.`;
 }
 async function exportBooks() {
