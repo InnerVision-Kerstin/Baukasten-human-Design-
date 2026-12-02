@@ -1837,7 +1837,7 @@ const ALLKEYS = GROUPS.flatMap(g => g[1].map(m => m[0]));
 let BIZ = !!window.FORCE_BIZ; try { if (!window.FORCE_BIZ) BIZ = localStorage.getItem('iv_mode') === 'biz'; } catch (e) {}
 const BIZ_KEYS = { cover: true, overview: true, business: true, gestirneBiz: true, money: true, gestirneTore: false, marketing: true, beruf: true, entscheiden: true, zusammenfassung: false, activations: false };
 const BIZ_PRESETS = [
-  ['Business und Marketing Booster', 'Dein Business und Marketing Booster', ['cover', 'overview', 'business', 'gestirneBiz', 'money', 'marketing', 'beruf', 'entscheiden']],
+  ['Business und Marketing Booster', 'Dein Business und Marketing Booster', ['cover', 'overview', 'business', 'gestirneBiz', 'money', 'marketing', 'beruf', 'entscheiden'], '199 €'],
   ['Business Aspekte', 'Dein Human Design im Business', ['cover', 'overview', 'business']],
   ['Money Tore', 'Deine Money Tore', ['cover', 'money']],
   ['Kerntalente und Fülle', 'Deine Kerntalente und deine Fülle', ['cover', 'gestirneBiz', 'money']],
@@ -1856,12 +1856,12 @@ function setMode(b) {
   renderMods();
 }
 const PRESETS = [
-  ['Große Mappe', 'Dein Human Design', ['cover', 'overview', 'fear', 'entscheiden', 'tsa', 'profil', 'zentren', 'kanaele', 'toreKatrin']],
-  ['Nur Angsttore', 'Deine Angsttore', ['cover', 'fear']],
+  ['Große Mappe', 'Dein Human Design', ['cover', 'overview', 'fear', 'entscheiden', 'tsa', 'profil', 'zentren', 'kanaele', 'toreKatrin'], '222 €'],
+  ['Nur Angsttore', 'Deine Angsttore', ['cover', 'fear'], '25 €'],
   ['Ernährung', 'Deine Ernährung nach Human Design', ['cover', 'essen', 'energie', 'amino']],
   ['Gesundheit und Ernährung', 'Dein Körper und deine Gesundheit', ['cover', 'overview', 'fear', 'gesundheit', 'essen', 'energie', 'amino']],
   ['Business', 'Dein Human Design im Business', ['cover', 'overview', 'beruf', 'marketing']],
-  ['Business und Marketing Booster', 'Dein Business und Marketing Booster', ['cover', 'overview', 'business', 'gestirneBiz', 'money', 'marketing', 'beruf', 'entscheiden']],
+  ['Business und Marketing Booster', 'Dein Business und Marketing Booster', ['cover', 'overview', 'business', 'gestirneBiz', 'money', 'marketing', 'beruf', 'entscheiden'], '199 €'],
   ['Money Tore', 'Deine Money Tore', ['cover', 'money']],
   ['Below the Line', 'Deine Variablen, einfach erklärt', ['cover', 'variablen']]
 ];
@@ -1904,7 +1904,7 @@ function renderMods() {
 function ownPresets() { try { return JSON.parse(localStorage.getItem('iv_kombis') || '[]'); } catch (e) { return []; } }
 function renderPresets() {
   const own = ownPresets();
-  $('presets').innerHTML = curPresets().map((p, i) => `<button data-p="${i}">${p[0]}</button>`).join('') +
+  $('presets').innerHTML = curPresets().map((p, i) => `<button data-p="${i}">${p[0]}${p[3] ? ` <b style="font-weight:700">· ${p[3]}</b>` : ''}</button>`).join('') +
     own.map((p, i) => `<button data-o="${i}">${p[0]}</button>`).join('') +
     `<button class="own" id="saveKombi">Diese Auswahl als Kombi merken</button><button class="own" id="clearAll">Alles abwählen</button>`;
   $('presets').querySelectorAll('[data-p]').forEach(b => b.onclick = () => applyPreset(curPresets()[b.dataset.p], b));
