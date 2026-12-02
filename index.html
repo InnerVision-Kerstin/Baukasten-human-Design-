@@ -580,7 +580,7 @@ const FONT_URLS = {"Lato-Regular": "https://cdn.jsdelivr.net/npm/@fontsource/lat
     tsa: 'Typ, Strategie und Autorität', profil: 'Dein Profil', zentren: 'Die neun Zentren', kanaele: 'Die 36 Kanäle',
     tore: 'Die Tore und ihre Linien', toreKatrin: 'Die Bedeutung der Tore und Linien', marketing: 'Deine Marketing Tore',
     gesundheit: 'Human Design und Gesundheit', basen: 'Die Basen, Töne und Farben', gestirne: 'Deine Gestirne',
-    ernaehrung: 'Ernährung nach Human Design', essen: 'Deine Art zu essen', amino: 'Deine Aminosäuren', variablen: 'Deine Variablen, einfach erklärt', gestirneTore: 'Deine Gestirne und ihre Tore', energie: 'Dein Energieformat', chiron: 'Deine Chiron Wunde', entscheiden: 'So entscheidest du richtig', beruf: 'Dein Weg im Beruf', zusammenfassung: 'Meine Zusammenfassung für dich', business: 'Business Aspekte im Human Design', money: 'Money Tore im Human Design'
+    ernaehrung: 'Ernährung nach Human Design', essen: 'Deine Art zu essen', amino: 'Deine Aminosäuren', variablen: 'Deine Variablen, einfach erklärt', gestirneTore: 'Deine Gestirne und ihre Tore', energie: 'Dein Energieformat', chiron: 'Deine Chiron Wunde', entscheiden: 'So entscheidest du richtig', beruf: 'Dein Weg im Beruf', zusammenfassung: 'Meine Zusammenfassung für dich', business: 'Business Aspekte im Human Design', money: 'Money Tore im Human Design', gestirneBiz: 'Deine Gestirne im Business'
   };
   const STRATEGY = { 'Generator': 'Reagieren', 'Manifestierender Generator': 'Reagieren und dann informieren', 'Projektor': 'Auf die Einladung warten', 'Manifestor': 'Informieren', 'Reflektor': 'Mit dem Mond leben' };
   const AUTH_LABEL = { Emotional: 'Emotionale Autorität', Sakral: 'Bauchautorität', Milz: 'Milzautorität', Ego: 'Egoautorität', Selbst: 'Selbstautorität', Mental: 'Mentale Autorität', Mond: 'Mondautorität' };
@@ -1332,7 +1332,7 @@ const FONT_URLS = {"Lato-Regular": "https://cdn.jsdelivr.net/npm/@fontsource/lat
     }
 
     // ---------- Gestirne mit Toren und Linien ----------
-    planetGatesPages() {
+    planetGatesPages(only) {
       const ch = this.chart, M = this.map;
       const PH = {
         Sonne: ['Ich strahle aus ...', 'während ich mich beschäftige mit ...'], Erde: ['Mein Lebenszweck liegt in ...', 'und in die Welt trage ich ...'],
@@ -1345,10 +1345,14 @@ const FONT_URLS = {"Lato-Regular": "https://cdn.jsdelivr.net/npm/@fontsource/lat
         Chiron: ['Was meine Wunde heilen lässt, ist ...', 'und die Haltung, die heilt ...']
       };
       const NAME = { Nordknoten: 'Nördlicher Mondknoten', Südknoten: 'Südlicher Mondknoten' };
-      const foot = 'Deine Gestirne und ihre Tore';
+      const foot = only ? 'Deine Gestirne im Business' : 'Deine Gestirne und ihre Tore';
       let p = this.newPage(foot);
-      let y = this.header(p, 'Deine Gestirne', 'Deine Gestirne und ihre Tore');
+      let y = this.header(p, only ? 'Deine Gestirne im Business' : 'Deine Gestirne', only ? 'Kerntalente und Fülle' : 'Deine Gestirne und ihre Tore');
       y += 22;
+      if (only) {
+        y = this.leadPara(p, 'Mars, deine Kerntalente.', 'Mars zeigt dir ein Talent, das am Anfang noch unreif ist und mit dir mitwächst. Oft stolperst du hier zuerst, und genau daraus wird mit der Zeit deine größte Stärke im Business.', ML, y, CW, 10.5) + 4;
+        y = this.leadPara(p, 'Jupiter, deine Fülle.', 'Jupiter zeigt dir, wo du Schutz findest und wodurch du wächst. Hier kommen Glück, Wachstum und Geld leichter zu dir. Alles zu deinen Money Toren liest du in deinem Money Buch.', ML, y, CW, 10.5) + 6;
+      }
       y = this.para(p, 'Jedes Gestirn steht für einen Bereich in deinem Leben. Hier siehst du, in welchem Tor es bei dir steht, worum es in dem Tor geht und welche Linie bei dir aktiv ist. Deine Linie ist markiert.', ML, y, CW, this.F.pfi, 10.5, C.text, 1.5) + 6;
       y = this.leadPara(p, 'Rot', 'ist dein Design, der unbewusste Teil. Schwarz ist deine Persönlichkeit, der Teil, den du von dir kennst.', ML, y, CW, 9.5, C.design) + 8;
       const tri = (pg, x, yy, up, col) => pg.drawSvgPath(up ? 'M0 0 L3.6 -6 L7.2 0 Z' : 'M0 -6 L7.2 -6 L3.6 0 Z', { x, y: H - yy, color: col });
@@ -1409,6 +1413,11 @@ const FONT_URLS = {"Lato-Regular": "https://cdn.jsdelivr.net/npm/@fontsource/lat
       };
       const ORDERP = ['Sonne', 'Erde', 'Mond', 'Merkur', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptun', 'Pluto'];
       if (ch.chiron) ORDERP.push('Chiron');
+      if (only) {
+        only.forEach(k => { block(k, 'd'); block(k, 'p'); });
+        if (y + 70 < H - 60) this.tip(p, 'Mein Tipp für dich.', 'Lies dir deine Linie beim Mars in Ruhe durch. Wo hast du hier schon einmal Lehrgeld gezahlt? Genau dieses Wissen ist heute dein Talent, das andere bei dir suchen.', y + 4);
+        return;
+      }
       ORDERP.forEach(k => { block(k, 'd'); block(k, 'p'); });
       nodeInfo();
       ['Südknoten', 'Nordknoten'].forEach(k => { block(k, 'd'); block(k, 'p'); });
@@ -1694,6 +1703,7 @@ const FONT_URLS = {"Lato-Regular": "https://cdn.jsdelivr.net/npm/@fontsource/lat
         }
         case 'variablen': return this.variablesPage();
         case 'gestirneTore': return this.planetGatesPages();
+        case 'gestirneBiz': return this.planetGatesPages(['Mars', 'Jupiter']);
         case 'amino': return this.aminoPage();
         case 'energie': return this.energyPage();
         case 'chiron': return this.chironPage();
@@ -1730,7 +1740,7 @@ const FONT_URLS = {"Lato-Regular": "https://cdn.jsdelivr.net/npm/@fontsource/lat
   }
   const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
-  const ORDER = ['entscheiden', 'beruf', 'tsa', 'profil', 'zentren', 'kanaele', 'tore', 'toreKatrin', 'business', 'money', 'marketing', 'gesundheit', 'essen', 'energie', 'amino', 'ernaehrung', 'variablen', 'basen', 'gestirneTore', 'chiron', 'gestirne', 'zusammenfassung'];
+  const ORDER = ['entscheiden', 'beruf', 'tsa', 'profil', 'zentren', 'kanaele', 'tore', 'toreKatrin', 'business', 'gestirneBiz', 'money', 'marketing', 'gesundheit', 'essen', 'energie', 'amino', 'ernaehrung', 'variablen', 'basen', 'gestirneTore', 'chiron', 'gestirne', 'zusammenfassung'];
 
   // Eine Mappe
   async function buildMappe(o) {
@@ -1739,7 +1749,7 @@ const FONT_URLS = {"Lato-Regular": "https://cdn.jsdelivr.net/npm/@fontsource/lat
     if (o.parts.overview) b.overview();
     if (o.parts.activations) b.activations();
     if (o.parts.fear) b.fearPage();
-    const FIRST = ['business', 'money', 'marketing', 'beruf'], LAST = ['entscheiden', 'zusammenfassung'];
+    const FIRST = ['business', 'gestirneBiz', 'money', 'marketing', 'beruf'], LAST = ['entscheiden', 'zusammenfassung'];
     const ORD = (o.modules.business || o.modules.money) ? FIRST.concat(ORDER.filter(k => !FIRST.includes(k) && !LAST.includes(k)), LAST) : ORDER;
     for (const k of ORD) if (o.modules[k] && !(k === 'essen' && o.modules.gesundheit === 'ganz')) { b.use((o.colors || {})[k] || o.theme); await b.module(k, o.modules[k]); }
     return b.doc.save();
@@ -1798,6 +1808,7 @@ const GROUPS = [
   ]],
   ['Business', [
     ['business', 'book', 'Business Aspekte im Human Design', 'Katrins Texte. Ihr Energietyp, ihre Profillinien bewusst und unbewusst, alle Zentren, ihre Tore in Ajna, Kehle und G, ihre Kanäle', false],
+    ['gestirneBiz', 'gen', 'Deine Gestirne im Business', 'Mars als Kerntalente und Jupiter als Fülle, bewusst und unbewusst, mit ihrer Linie markiert', false],
     ['money', 'book', 'Money Tore im Human Design', 'Katrins Texte. Ihr Jupiter bewusst und unbewusst, je zwei Seiten, mit Notizseite', false],
     ['marketing', 'book', 'Deine Marketing Tore', 'Nur ihre Tore im G Zentrum und in der Kehle', false]
   ]],
@@ -1823,11 +1834,12 @@ const GROUPS = [
 ];
 const ALLKEYS = GROUPS.flatMap(g => g[1].map(m => m[0]));
 let BIZ = !!window.FORCE_BIZ; try { if (!window.FORCE_BIZ) BIZ = localStorage.getItem('iv_mode') === 'biz'; } catch (e) {}
-const BIZ_KEYS = { cover: true, overview: true, business: true, money: true, marketing: true, beruf: true, entscheiden: true, zusammenfassung: false, activations: false };
+const BIZ_KEYS = { cover: true, overview: true, business: true, gestirneBiz: true, money: true, gestirneTore: false, marketing: true, beruf: true, entscheiden: true, zusammenfassung: false, activations: false };
 const BIZ_PRESETS = [
-  ['Business und Marketing Booster', 'Dein Business und Marketing Booster', ['cover', 'overview', 'business', 'money', 'marketing', 'beruf', 'entscheiden']],
+  ['Business und Marketing Booster', 'Dein Business und Marketing Booster', ['cover', 'overview', 'business', 'gestirneBiz', 'money', 'marketing', 'beruf', 'entscheiden']],
   ['Business Aspekte', 'Dein Human Design im Business', ['cover', 'overview', 'business']],
   ['Money Tore', 'Deine Money Tore', ['cover', 'money']],
+  ['Kerntalente und Fülle', 'Deine Kerntalente und deine Fülle', ['cover', 'gestirneBiz', 'money']],
   ['Marketing Tore', 'Deine Marketing Tore', ['cover', 'marketing']],
   ['Beruf und Entscheiden', 'Dein Weg im Beruf', ['cover', 'overview', 'beruf', 'entscheiden']]
 ];
@@ -1848,7 +1860,7 @@ const PRESETS = [
   ['Ernährung', 'Deine Ernährung nach Human Design', ['cover', 'essen', 'energie', 'amino']],
   ['Gesundheit und Ernährung', 'Dein Körper und deine Gesundheit', ['cover', 'overview', 'fear', 'gesundheit', 'essen', 'energie', 'amino']],
   ['Business', 'Dein Human Design im Business', ['cover', 'overview', 'beruf', 'marketing']],
-  ['Business und Marketing Booster', 'Dein Business und Marketing Booster', ['cover', 'overview', 'business', 'money', 'marketing', 'beruf', 'entscheiden']],
+  ['Business und Marketing Booster', 'Dein Business und Marketing Booster', ['cover', 'overview', 'business', 'gestirneBiz', 'money', 'marketing', 'beruf', 'entscheiden']],
   ['Money Tore', 'Deine Money Tore', ['cover', 'money']],
   ['Below the Line', 'Deine Variablen, einfach erklärt', ['cover', 'variablen']]
 ];
