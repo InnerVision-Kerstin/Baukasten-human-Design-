@@ -676,6 +676,11 @@ const FONT_URLS = {"Lato-Regular": "https://cdn.jsdelivr.net/npm/@fontsource/lat
       const copied = await this.doc.copyPages(src, idx);
       const out = [];
       copied.forEach(p => { this.doc.addPage(p); out.push(p); });
+      // Hinweis Texte Katrin Hager aus der Fußzeile nehmen
+      if (key === 'toreKatrin') {
+        const fc = hex(this.cur === 'rosaOriginal' ? '6E625A' : '4E4945');
+        idx.forEach((i, k) => { if (i < 1) return; const p = out[k]; this.rect(p, 68, 803, 400, 15, hex('FCF8F2')); this.T(p, '© InnerVision · Kerstin Püringer · Die Bedeutung der Tore und Linien · Alle Rechte vorbehalten', 70.5, 813.5, this.F.reg, 7.5, fc); });
+      }
       // das Wort rosa an die neue Farbe anpassen
       const WORD = { salbei: 'grün', sonne: 'gelb', blau: 'blau' }[this.cur];
       if (key === 'tsa' && WORD && this.map.rosaWords) {
