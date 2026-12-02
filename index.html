@@ -1852,38 +1852,59 @@ let AC = { t: null, items: [], sel: -1 };
 function acRender() {
   const box = $('ac');
   if (!AC.items.length) { box.classList.remove('on'); box.innerHTML = ''; return; }
-  box.innerHTML = AC.items.map((r, i) => `<div data-i="${i}" class="${i === AC.sel ? 'sel' : ''}">${r.name}<br><small>${[r.admin2 && r.admin2 !== r.name ? r.admin2 : '', r.admin1, r.country].filter(Boolean).join(', ')}</small></div>`).join('');
+  box.innerHTML = AC.items.map((r, i) => `<div data-i="${i}" class="${i === AC.sel ? 'sel' : ''}">${r.name}<br><small>${r.sub}</small></div>`).join('');
   box.classList.add('on');
   box.querySelectorAll('div[data-i]').forEach(d => d.onmousedown = e => { e.preventDefault(); acPick(+d.dataset.i); });
 }
 function acPick(i) {
   const r = AC.items[i]; if (!r) return;
-  $('place').value = [r.name, r.admin1, r.country].filter(Boolean).join(', ');
+  $('place').value = r.label;
   const sel = $('tz');
   if (r.timezone) {
     if (![...sel.options].some(o => o.value === r.timezone)) sel.append(new Option(r.timezone.replace(/_/g, ' '), r.timezone));
     sel.value = r.timezone;
     $('acInfo').textContent = 'Zeitzone übernommen ' + r.timezone.replace(/_/g, ' ') + '.';
-  }
+  } else $('acInfo').textContent = 'Bitte unten noch das Land beziehungsweise die Zeitzone wählen.';
   AC.items = []; AC.sel = -1; acRender();
 }
 async function acSearch(q) {
+  const info = $('acInfo');
+  info.textContent = 'Suche Orte …';
+  const CC_TZ = { AT: 'Europe/Vienna', DE: 'Europe/Berlin', CH: 'Europe/Zurich', IT: 'Europe/Rome', LI: 'Europe/Vaduz', HU: 'Europe/Budapest', CZ: 'Europe/Prague', SK: 'Europe/Bratislava', SI: 'Europe/Ljubljana', HR: 'Europe/Zagreb', RS: 'Europe/Belgrade', BA: 'Europe/Sarajevo', PL: 'Europe/Warsaw', NL: 'Europe/Amsterdam', BE: 'Europe/Brussels', LU: 'Europe/Luxembourg', FR: 'Europe/Paris', ES: 'Europe/Madrid', GB: 'Europe/London', IE: 'Europe/Dublin', DK: 'Europe/Copenhagen', SE: 'Europe/Stockholm', NO: 'Europe/Oslo', FI: 'Europe/Helsinki', GR: 'Europe/Athens', TR: 'Europe/Istanbul', RO: 'Europe/Bucharest', BG: 'Europe/Sofia', UA: 'Europe/Kiev', PT: 'Europe/Lisbon' };
+  let items = [], failed = 0;
   try {
     const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=8&language=de&format=json&name=' + encodeURIComponent(q));
     if (!r.ok) throw 0;
     const j = await r.json();
-    if ($('place').value.trim() !== q) return;
-    AC.items = (j.results || []).filter(x => x.timezone); AC.sel = -1; acRender();
-  } catch (e) { AC.items = []; acRender(); }
+    items = (j.results || []).filter(x => x.timezone).map(x => ({ name: x.name, sub: [x.admin2 && x.admin2 !== x.name ? x.admin2 : '', x.admin1, x.country].filter(Boolean).join(', '), label: [x.name, x.admin1, x.country].filter(Boolean).join(', '), timezone: x.timezone }));
+  } catch (e) { failed++; }
+  if ($('place').value.trim() !== q) return;
+  if (!items.length) {
+    try {
+      const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=8&accept-language=de&q=' + encodeURIComponent(q));
+      if (!r.ok) throw 0;
+      const j = await r.json();
+      const seen = new Set();
+      items = j.filter(x => ['city', 'town', 'village', 'hamlet', 'municipality', 'suburb', 'administrative'].includes(x.addresstype || x.type)).map(x => {
+        const a = x.address || {}, name = a.city || a.town || a.village || a.hamlet || a.municipality || x.name;
+        const cc = (a.country_code || '').toUpperCase();
+        return { name, sub: [a.county, a.state, a.country].filter(Boolean).join(', '), label: [name, a.state, a.country].filter(Boolean).join(', '), timezone: CC_TZ[cc] || '' };
+      }).filter(x => { const k = x.label; if (seen.has(k)) return false; seen.add(k); return true; });
+    } catch (e) { failed++; }
+  }
+  if ($('place').value.trim() !== q) return;
+  AC.items = items; AC.sel = -1; acRender();
+  if (items.length) info.textContent = items.length + ' Vorschläge, bitte antippen.';
+  else if (failed >= 2) info.textContent = 'Die Ortssuche ist hier nicht erreichbar. Tipp den Ort einfach fertig und wähl unten das Land.';
+  else info.textContent = 'Kein Ort gefunden. Versuch es mit einem Teil des Namens oder tipp ihn einfach fertig und wähl unten das Land.';
 }
 function acInit() {
   const inp = $('place');
   inp.addEventListener('input', () => {
-    $('acInfo').textContent = '';
     clearTimeout(AC.t);
     const q = inp.value.trim();
-    if (q.length < 2) { AC.items = []; acRender(); return; }
-    AC.t = setTimeout(() => acSearch(q), 300);
+    if (q.length < 3) { AC.items = []; acRender(); $('acInfo').textContent = q.length ? 'Noch ein, zwei Buchstaben …' : ''; return; }
+    AC.t = setTimeout(() => acSearch(q), 500);
   });
   inp.addEventListener('keydown', e => {
     if (!AC.items.length) return;
