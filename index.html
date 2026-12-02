@@ -415,13 +415,14 @@ const FONT_URLS = {"Lato-Regular": "https://cdn.jsdelivr.net/npm/@fontsource/lat
   };
   // Woher kommt die Definition eines Zentrums, bewusst, unbewusst oder beides
   function centerSource(ch) {
+    // wie im Original, ein Kanal zählt als bewusst, wenn beide Tore bewusst aktiviert sind, als unbewusst, wenn beide unbewusst aktiviert sind
     const out = {};
     ch.channels.forEach(([a, b]) => {
-      let P = false, D = false;
-      [a, b].forEach(g => { const st = ch.gates[g]; if (st) { if (st.p.length) P = true; if (st.d.length) D = true; } });
+      const A = ch.gates[a] || { p: [], d: [] }, B = ch.gates[b] || { p: [], d: [] };
+      const P = A.p.length > 0 && B.p.length > 0, D = A.d.length > 0 && B.d.length > 0;
       [a, b].forEach(g => { const c = (ch.__cog || {})[g]; if (!c) return; const o = out[c] || { P: false, D: false }; o.P = o.P || P; o.D = o.D || D; out[c] = o; });
     });
-    const r = {}; for (const c in out) r[c] = out[c].P && out[c].D ? 'b' : out[c].P ? 'p' : 'd';
+    const r = {}; for (const c in out) r[c] = out[c].P && out[c].D ? 'b' : out[c].P ? 'p' : out[c].D ? 'd' : 'b';
     return r;
   }
   const CEN_FILL = { p: 'C9C1BA', d: 'E8B4AC' };
@@ -816,7 +817,7 @@ const FONT_URLS = {"Lato-Regular": "https://cdn.jsdelivr.net/npm/@fontsource/lat
       const ly = y + 18 + 650 * 0.5 + 10;
       const lg = (yy, color, label) => { this.rect(p, ML + 4, yy - 6, 14, 4, color); this.T(p, label, ML + 24, yy - 2, this.F.reg, 7.5, C.muted); };
       lg(ly, C.pers, 'bewusst, Persönlichkeit (schwarz)'); lg(ly + 13, C.design, 'unbewusst, Design (rot)'); p.drawCircle({ x: ML + 11, y: H - (ly + 37), size: 4, color: C.white, borderColor: C.design, borderWidth: 0.9 }); this.T(p, 'Kreis, Tor bewusst und unbewusst', ML + 24, ly + 40, this.F.reg, 7.5, C.muted);
-      this.rect(p, ML + 4, ly + 47, 14, 8, hex(CEN_FILL.p)); this.T(p, 'Zentrum grau, bewusst definiert', ML + 24, ly + 54, this.F.reg, 7.5, C.muted); this.rect(p, ML + 4, ly + 60, 14, 8, hex(CEN_FILL.d)); this.T(p, 'Zentrum rot, unbewusst definiert', ML + 24, ly + 67, this.F.reg, 7.5, C.muted); this.rect(p, ML + 4, ly + 73, 7, 8, hex(CEN_FILL.p)); this.rect(p, ML + 11, ly + 73, 7, 8, hex(CEN_FILL.d)); this.T(p, 'halb und halb, beides', ML + 24, ly + 80, this.F.reg, 7.5, C.muted); this.para(p, 'So liest du die Zentren. Weiß heißt offen, da gibt es kein bewusst oder unbewusst. Farbig ist ein Zentrum, wenn ein ganzer Kanal verbunden ist. Grau, wenn der Kanal nur aus schwarzen, also bewussten Linien besteht. Rot, wenn er nur aus roten, unbewussten Linien besteht. Halb und halb, wenn Schwarz und Rot zusammen den Kanal schließen.', ML + 4, ly + 98, 180, this.F.reg, 7.2, C.muted, 1.45);
+      this.rect(p, ML + 4, ly + 47, 14, 8, hex(CEN_FILL.p)); this.T(p, 'Zentrum grau, bewusst definiert', ML + 24, ly + 54, this.F.reg, 7.5, C.muted); this.rect(p, ML + 4, ly + 60, 14, 8, hex(CEN_FILL.d)); this.T(p, 'Zentrum rot, unbewusst definiert', ML + 24, ly + 67, this.F.reg, 7.5, C.muted); this.rect(p, ML + 4, ly + 73, 7, 8, hex(CEN_FILL.p)); this.rect(p, ML + 11, ly + 73, 7, 8, hex(CEN_FILL.d)); this.T(p, 'halb und halb, beides', ML + 24, ly + 80, this.F.reg, 7.5, C.muted); this.para(p, 'So liest du die Zentren. Weiß heißt offen, da gibt es kein bewusst oder unbewusst. Grau heißt, das Zentrum ist schon über einen rein schwarzen, also bewussten Kanal definiert. Rot heißt, über einen rein roten, unbewussten Kanal. Halb und halb heißt, es hat beides, oder der Kanal schließt sich nur, wenn Schwarz und Rot zusammenkommen.', ML + 4, ly + 98, 180, this.F.reg, 7.2, C.muted, 1.45);
 
       const x0 = ML + 205, w0 = W - MR - x0;
       let yy = y + 30;
@@ -1896,7 +1897,7 @@ function svgGraph(ch) {
     <div><span style="display:inline-block;width:12px;height:12px;border:1.6px solid #B8574E;border-radius:50%;vertical-align:middle;margin:0 9px 0 3px"></span>Kreis, beides</div>
     <div style="margin-top:6px"><span style="display:inline-block;width:18px;height:11px;background:#C9C1BA;vertical-align:middle;margin-right:6px;border-radius:2px"></span>Zentrum grau, bewusst definiert</div>
     <div><span style="display:inline-block;width:18px;height:11px;background:#E8B4AC;vertical-align:middle;margin-right:6px;border-radius:2px"></span>Zentrum rot, unbewusst definiert</div>
-    <div><span style="display:inline-block;width:18px;height:11px;background:linear-gradient(90deg,#C9C1BA 50%,#E8B4AC 50%);vertical-align:middle;margin-right:6px;border-radius:2px"></span>halb und halb, beides</div><div style="margin-top:8px;color:#57524E;font-size:11.5px;line-height:1.5;max-width:260px">So liest du die Zentren. Weiß heißt offen, da gibt es kein bewusst oder unbewusst. Farbig ist ein Zentrum, wenn ein ganzer Kanal verbunden ist. Grau, wenn der Kanal nur aus schwarzen, also bewussten Linien besteht. Rot, wenn er nur aus roten, unbewussten Linien besteht. Halb und halb, wenn Schwarz und Rot zusammen den Kanal schließen.</div></div>`;
+    <div><span style="display:inline-block;width:18px;height:11px;background:linear-gradient(90deg,#C9C1BA 50%,#E8B4AC 50%);vertical-align:middle;margin-right:6px;border-radius:2px"></span>halb und halb, beides</div><div style="margin-top:8px;color:#57524E;font-size:11.5px;line-height:1.5;max-width:260px">So liest du die Zentren. Weiß heißt offen, da gibt es kein bewusst oder unbewusst. Grau heißt, das Zentrum ist schon über einen rein schwarzen, also bewussten Kanal definiert. Rot heißt, über einen rein roten, unbewussten Kanal. Halb und halb heißt, es hat beides, oder der Kanal schließt sich nur, wenn Schwarz und Rot zusammenkommen.</div></div>`;
 }
 
 function calc() {
