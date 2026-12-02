@@ -115,7 +115,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--acc);margin-top:12px}
       <div class="hint">Beim Tippen erscheinen Vorschläge. Wählst du einen Ort aus, stellt der Baukasten das Land und die Zeitzone automatisch richtig ein. Die Sommerzeit rechnet er selbst.</div>
       <div class="hint" id="utc"></div>
       <div class="btns"><button id="calc">Chart berechnen</button><button id="clear" class="sec">Kundin löschen</button></div>
-      <div class="hint">Alles wird nur hier in deinem Browser gerechnet. Für die Ortsvorschläge geht nur der eingetippte Ort an eine öffentliche Ortssuche, Name und Geburtsdaten nie. Gespeichert wird nichts.</div>
+      <div class="hint">Alles wird nur hier in deinem Browser gerechnet. Die Ortsvorschläge kommen aus einer eingebauten Liste. Nur wenn ein Ort dort fehlt, wird der eingetippte Ort bei einer öffentlichen Ortssuche nachgeschaut, Name und Geburtsdaten nie. Gespeichert wird nichts.</div>
     </div>
 
     <div class="card" id="out"><div class="empty">Hier erscheint das Chart, sobald du berechnest.</div></div>
@@ -161,6 +161,8 @@ details summary{cursor:pointer;font-size:13px;color:var(--acc);margin-top:12px}
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
+<script src="hd-cities.js"></script>
+<script src="at-gemeinden.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
@@ -770,7 +772,9 @@ const FONT_URLS = {"Lato-Regular": "https://cdn.jsdelivr.net/npm/@fontsource/lat
         const cc = { Kopf: [200, 60], Ajna: [200, 125], Kehle: [200, 235], G: [200, 345], Herz: [306, 405], Sakral: [200, 495], Milz: [70, 480], Emotion: [330, 480], Wurzel: [200, 605] }[cen];
         const k = cen === 'Kopf' || cen === 'Ajna' ? 0.3 : 0.32;
         const tx = gx + (cc[0] - gx) * k, ty = gy + (cc[1] - gy) * k;
-        p.drawText(t, { x: X(tx) - f.widthOfTextAtSize(t, sz) / 2, y: H - Y(ty) - sz * 0.35, size: sz, font: f, color: on ? C.text : C.muted });
+        const st = act[g];
+        if (st && st.p.length && st.d.length) p.drawCircle({ x: X(tx), y: H - Y(ty), size: 6.2 * s, color: C.white, borderColor: C.design, borderWidth: 0.9 });
+        p.drawText(t, { x: X(tx) - f.widthOfTextAtSize(t, sz) / 2, y: H - Y(ty) - sz * 0.35, size: sz, font: f, color: !st ? C.muted : (st.d.length && !st.p.length ? C.design : C.pers) });
       }
     }
 
@@ -783,7 +787,7 @@ const FONT_URLS = {"Lato-Regular": "https://cdn.jsdelivr.net/npm/@fontsource/lat
       // Legende
       const ly = y + 18 + 650 * 0.5 + 10;
       const lg = (yy, color, label) => { this.rect(p, ML + 4, yy - 6, 14, 4, color); this.T(p, label, ML + 24, yy - 2, this.F.reg, 7.5, C.muted); };
-      lg(ly, C.pers, 'bewusst, Persönlichkeit (schwarz)'); lg(ly + 13, C.design, 'unbewusst, Design (rot)');
+      lg(ly, C.pers, 'bewusst, Persönlichkeit (schwarz)'); lg(ly + 13, C.design, 'unbewusst, Design (rot)'); p.drawCircle({ x: ML + 11, y: H - (ly + 37), size: 4, color: C.white, borderColor: C.design, borderWidth: 0.9 }); this.T(p, 'Kreis, Tor bewusst und unbewusst', ML + 24, ly + 40, this.F.reg, 7.5, C.muted);
       this.rect(p, ML + 4, ly + 20, 14, 8, C.defined); this.T(p, 'farbig, also definiert', ML + 24, ly + 27, this.F.reg, 7.5, C.muted);
 
       const x0 = ML + 205, w0 = W - MR - x0;
@@ -1706,9 +1710,17 @@ function svgGraph(ch) {
   const cc = { Kopf: [200, 60], Ajna: [200, 125], Kehle: [200, 235], G: [200, 345], Herz: [306, 405], Sakral: [200, 495], Milz: [70, 480], Emotion: [330, 480], Wurzel: [200, 605] };
   for (const g in GP) {
     const c = cc[HDChart.CENTER_OF_GATE[g]], [x, y] = GP[g], k = .32;
-    s += `<text x="${x + (c[0] - x) * k}" y="${y + (c[1] - y) * k + 3}" font-size="9" text-anchor="middle" font-family="Lato" font-weight="${act[g] ? 700 : 400}" fill="${act[g] ? '#3A312B' : '#A69C95'}">${g}</text>`;
+    const tx = x + (c[0] - x) * k, ty = y + (c[1] - y) * k + 3, st = act[g];
+    if (st && st.p.length && st.d.length) {
+      s += `<circle cx="${tx}" cy="${ty - 3}" r="7" fill="#fff" stroke="#B8574E" stroke-width="1.6"/><text x="${tx}" y="${ty}" font-size="8.5" text-anchor="middle" font-family="Lato" font-weight="700" fill="#1C1917">${g}</text>`;
+    } else {
+      s += `<text x="${tx}" y="${ty}" font-size="9" text-anchor="middle" font-family="Lato" font-weight="${st ? 700 : 400}" fill="${!st ? '#A69C95' : st.p.length ? '#1C1917' : '#B8574E'}">${g}</text>`;
+    }
   }
-  return s + '</svg>';
+  return s + '</svg>' + `<div style="font-size:12px;line-height:1.7;margin-top:8px">
+    <div><span style="display:inline-block;width:18px;height:4px;background:#1C1917;vertical-align:middle;margin-right:6px"></span><b style="color:#1C1917">Schwarz</b> bewusst, Persönlichkeit</div>
+    <div><span style="display:inline-block;width:18px;height:4px;background:#B8574E;vertical-align:middle;margin-right:6px"></span><b style="color:#B8574E">Rot</b> unbewusst, Design</div>
+    <div><span style="display:inline-block;width:12px;height:12px;border:1.6px solid #B8574E;border-radius:50%;vertical-align:middle;margin:0 9px 0 3px"></span>Kreis, beides</div></div>`;
 }
 
 function calc() {
@@ -1718,7 +1730,8 @@ function calc() {
   CHART = HDChart.compute({ year: Y, month: M, day: D, hour: h, minute: m, tz: $('tz').value });
   const ch = CHART, v = ch.variables;
   $('utc').textContent = 'Gerechnet mit ' + ch.utc.toISOString().replace('T', ' ').slice(0, 16) + ' Weltzeit (UTC)';
-  const fearList = Object.entries(ch.fear).map(([c, l]) => `<div><b>${HDPdf.CENTER_LABEL[c]}</b> ${l.map(f => 'Tor ' + f.gate).join(', ')}</div>`).join('') || '<div>Keine Angsttore aktiviert.</div>';
+  const tag = f => { const P = f.p.length, D = f.d.length; return `<span style="color:${P && !D ? '#1C1917' : '#B8574E'};font-weight:700">Tor ${f.gate}</span> <small style="color:#8B847E">${P && D ? 'bewusst und unbewusst' : P ? 'bewusst' : 'unbewusst'}</small>`; };
+  const fearList = Object.entries(ch.fear).map(([c, l]) => `<div><b>${HDPdf.CENTER_LABEL[c]}</b> ${l.map(tag).join(', ')}</div>`).join('') || '<div>Keine Angsttore aktiviert.</div>';
   const rows = HDChart.PLANETS.map(k => `<tr><td>${k}</td><td><b>${ch.P[k].gate}.${ch.P[k].line}</b></td><td class="d"><b>${ch.D[k].gate}.${ch.D[k].line}</b></td></tr>`).join('');
   $('out').innerHTML = `<h2>${$('name').value || 'Ohne Namen'}</h2>
   <div class="res"><div>${svgGraph(ch)}</div><div>
@@ -1732,7 +1745,7 @@ function calc() {
     <div class="fact"><div class="k">Variablen</div><div class="v">${v.code}</div><div class="s">Motivation ${v.pSonne}, Sichtweise ${v.pKnoten}, Ernährung ${v.dSonne}, Umgebung ${v.dKnoten}</div></div>
     <div class="fact"><div class="k">Chiron</div><div class="v" style="font-size:15px">${ch.chiron ? 'bewusst ' + ch.chiron.P.gate + '.' + ch.chiron.P.line + ', unbewusst ' + ch.chiron.D.gate + '.' + ch.chiron.D.line : 'nicht berechnet'}</div><div class="s">${ch.chiron && ch.chiron.ret ? 'Wiederkehr ' + (ch.chiron.ret.getUTCMonth() + 1) + '/' + ch.chiron.ret.getUTCFullYear() : ''}</div></div>
     <div class="fact"><div class="k">Mondknoten Wechsel</div><div class="v" style="font-size:15px">${ch.uranusOpp ? (ch.uranusOpp.getUTCMonth() + 1) + '/' + ch.uranusOpp.getUTCFullYear() + ', mit ' + Math.floor((ch.uranusOpp - ch.utc) / 315576e5) + ' Jahren' : 'nicht berechnet'}</div><div class="s">ab da trägt der nördliche Mondknoten</div></div>
-    <div class="fact"><div class="k">Kanäle</div><div class="v" style="font-size:15px">${ch.channels.map(c => c.join('/')).join(', ') || 'keine'}</div></div>
+    <div class="fact"><div class="k">Kanäle</div><div class="v" style="font-size:15px">${ch.channels.map(c => c.map(g => { const st = ch.gates[g]; return `<span style="color:${st.p.length && !st.d.length ? '#1C1917' : st.d.length && !st.p.length ? '#B8574E' : '#1C1917;text-decoration:underline;text-decoration-color:#B8574E'}">${g}</span>`; }).join('/')).join(', ') || 'keine'}</div><div class="s">Farben wie in der Grafik</div></div>
    </div>
    <div class="fear"><div class="kick" style="font-size:10px;margin-bottom:4px">Ihre Angsttore</div>${fearList}</div>
    <details><summary>Alle Aktivierungen ansehen</summary><table class="pl"><tr><th>Gestirn</th><th>bewusst</th><th class="d">unbewusst</th></tr>${rows}</table></details>
@@ -1867,11 +1880,22 @@ function acPick(i) {
   } else $('acInfo').textContent = 'Bitte unten noch das Land beziehungsweise die Zeitzone wählen.';
   AC.items = []; AC.sel = -1; acRender();
 }
+function acOffline(q, limit) {
+  const ql = q.toLowerCase(), out = [], seen = new Set();
+  const COUNTRY = { AT: 'Österreich', DE: 'Deutschland', CH: 'Schweiz', IT: 'Italien', LI: 'Liechtenstein', FR: 'Frankreich', HU: 'Ungarn', CZ: 'Tschechien', SK: 'Slowakei', SI: 'Slowenien', HR: 'Kroatien', PL: 'Polen', NL: 'Niederlande', BE: 'Belgien', LU: 'Luxemburg', GB: 'Großbritannien', ES: 'Spanien', US: 'USA', TR: 'Türkei', RS: 'Serbien', BA: 'Bosnien', RO: 'Rumänien' };
+  const rank = (names) => { let r = 0; for (const n of names) { const nl = n.toLowerCase(); if (nl === ql) return 1; const p = nl.indexOf(ql); if (p === 0) r = r && r < 2 ? r : 2; else if (p > 0 && /[\s\-(]/.test(nl.charAt(p - 1)) && !r) r = 3; } return r; };
+  const buckets = [[], [], [], []];
+  if (typeof AT_GEMEINDEN !== 'undefined') AT_GEMEINDEN.forEach(([n, bl]) => { const r = rank([n]); if (r) buckets[r].push({ name: n, sub: bl + ', Österreich', label: n + ', ' + bl + ', Österreich', timezone: 'Europe/Vienna', key: 'AT|' + n.toLowerCase() }); });
+  if (typeof HD_CITIES !== 'undefined') HD_CITIES.forEach(row => { const [n, cc, tz, al] = row; const r = rank([n].concat(al || [])); if (r) { const c = COUNTRY[cc] || cc; buckets[r].push({ name: n, sub: c, label: n + ', ' + c, timezone: tz, key: cc + '|' + n.toLowerCase() }); } });
+  for (const b of buckets) for (const x of b) { if (seen.has(x.key)) continue; seen.add(x.key); out.push(x); if (out.length >= limit) return out; }
+  return out;
+}
 async function acSearch(q) {
   const info = $('acInfo');
   info.textContent = 'Suche Orte …';
   const CC_TZ = { AT: 'Europe/Vienna', DE: 'Europe/Berlin', CH: 'Europe/Zurich', IT: 'Europe/Rome', LI: 'Europe/Vaduz', HU: 'Europe/Budapest', CZ: 'Europe/Prague', SK: 'Europe/Bratislava', SI: 'Europe/Ljubljana', HR: 'Europe/Zagreb', RS: 'Europe/Belgrade', BA: 'Europe/Sarajevo', PL: 'Europe/Warsaw', NL: 'Europe/Amsterdam', BE: 'Europe/Brussels', LU: 'Europe/Luxembourg', FR: 'Europe/Paris', ES: 'Europe/Madrid', GB: 'Europe/London', IE: 'Europe/Dublin', DK: 'Europe/Copenhagen', SE: 'Europe/Stockholm', NO: 'Europe/Oslo', FI: 'Europe/Helsinki', GR: 'Europe/Athens', TR: 'Europe/Istanbul', RO: 'Europe/Bucharest', BG: 'Europe/Sofia', UA: 'Europe/Kiev', PT: 'Europe/Lisbon' };
-  let items = [], failed = 0;
+  let items = acOffline(q, 8), failed = 0;
+  if (items.length) { AC.items = items; AC.sel = -1; acRender(); info.textContent = items.length + ' Vorschläge, bitte antippen.'; return; }
   try {
     const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=8&language=de&format=json&name=' + encodeURIComponent(q));
     if (!r.ok) throw 0;
@@ -1903,8 +1927,8 @@ function acInit() {
   inp.addEventListener('input', () => {
     clearTimeout(AC.t);
     const q = inp.value.trim();
-    if (q.length < 3) { AC.items = []; acRender(); $('acInfo').textContent = q.length ? 'Noch ein, zwei Buchstaben …' : ''; return; }
-    AC.t = setTimeout(() => acSearch(q), 500);
+    if (q.length < 2) { AC.items = []; acRender(); $('acInfo').textContent = ''; return; }
+    AC.t = setTimeout(() => acSearch(q), 200);
   });
   inp.addEventListener('keydown', e => {
     if (!AC.items.length) return;
@@ -2001,5 +2025,6 @@ async function run(sep) {
   try { if (window.claude && window.claude.use) DL = await window.claude.use('downloads'); } catch (e) {}
 })();
 </script>
+<p style="text-align:center;font-size:11px;color:#9a8faa;margin:20px 0">Ortsdaten: GeoNames (CC BY 4.0) und Statistik Austria (CC BY 4.0)</p>
 </body>
 </html>
