@@ -99,11 +99,11 @@ details summary{cursor:pointer;font-size:13px;color:var(--acc);margin-top:12px}
         <div><label class="f">Geburtsdatum</label><input id="date" type="date" autocomplete="off"></div>
         <div><label class="f">Uhrzeit</label><input id="time" type="time" autocomplete="off"></div>
       </div>
-      <label class="f">Geburtsort</label>
-      <input id="place" autocomplete="off" placeholder="z. B. Tulln an der Donau">
-      <label class="f">Zeitzone am Geburtsort</label>
+      <label class="f">Geburtsort, einfach eintippen</label>
+      <input id="place" autocomplete="off" placeholder="z. B. Leutschach an der Weinstraße">
+      <label class="f">Land der Geburt</label>
       <select id="tz"></select>
-      <div class="hint">Sommerzeit wird automatisch berücksichtigt. Für Österreich, Deutschland und Schweiz einfach das Land wählen.</div>
+      <div class="hint">Der Ort steht nur am Deckblatt. Für die Berechnung zählt nur das Land, weil jedes Land eine eigene Zeitzone hat. Für ganz Österreich reicht Österreich, egal welcher Ort. Die Sommerzeit rechnet der Baukasten selbst.</div>
       <div class="hint" id="utc"></div>
       <div class="btns"><button id="calc">Chart berechnen</button><button id="clear" class="sec">Kundin löschen</button></div>
       <div class="hint">Alles wird nur hier in deinem Browser gerechnet. Name und Geburtsdaten werden nirgends hingeschickt und nicht gespeichert.</div>
