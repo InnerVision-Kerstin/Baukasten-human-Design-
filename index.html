@@ -49,6 +49,14 @@ button:disabled{opacity:.45;cursor:default}
 .mod select{padding:6px 8px;font-size:13px}
 .sect{font-family:Poppins,sans-serif;font-size:10.5px;letter-spacing:.2em;color:var(--acc);text-transform:uppercase;margin:18px 0 6px}
 .status{margin-top:12px;font-size:13px}
+.acwrap{position:relative}
+.ac{position:absolute;left:0;right:0;top:100%;z-index:20;background:#fff;border:1px solid var(--line);border-radius:9px;box-shadow:0 6px 18px rgba(0,0,0,.08);margin-top:4px;display:none;max-height:280px;overflow:auto}
+.ac.on{display:block}
+.ac div{padding:9px 12px;cursor:pointer;font-size:14px;border-bottom:1px solid var(--line)}
+.ac div:last-child{border-bottom:0}
+.ac div:hover,.ac div.sel{background:var(--bar)}
+.ac small{color:var(--muted)}
+
 .pv{display:none;margin-top:22px}
 .pv.on{display:block}
 .pvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:12px}
@@ -99,14 +107,15 @@ details summary{cursor:pointer;font-size:13px;color:var(--acc);margin-top:12px}
         <div><label class="f">Geburtsdatum</label><input id="date" type="date" autocomplete="off"></div>
         <div><label class="f">Uhrzeit</label><input id="time" type="time" autocomplete="off"></div>
       </div>
-      <label class="f">Geburtsort, einfach eintippen</label>
-      <input id="place" autocomplete="off" placeholder="z. B. Leutschach an der Weinstraße">
+      <label class="f">Geburtsort</label>
+      <div class="acwrap"><input id="place" autocomplete="off" placeholder="Ort eintippen, z. B. Leutschach"><div class="ac" id="ac"></div></div>
+      <div class="hint" id="acInfo"></div>
       <label class="f">Land der Geburt</label>
       <select id="tz"></select>
-      <div class="hint">Der Ort steht nur am Deckblatt. Für die Berechnung zählt nur das Land, weil jedes Land eine eigene Zeitzone hat. Für ganz Österreich reicht Österreich, egal welcher Ort. Die Sommerzeit rechnet der Baukasten selbst.</div>
+      <div class="hint">Beim Tippen erscheinen Vorschläge. Wählst du einen Ort aus, stellt der Baukasten das Land und die Zeitzone automatisch richtig ein. Die Sommerzeit rechnet er selbst.</div>
       <div class="hint" id="utc"></div>
       <div class="btns"><button id="calc">Chart berechnen</button><button id="clear" class="sec">Kundin löschen</button></div>
-      <div class="hint">Alles wird nur hier in deinem Browser gerechnet. Name und Geburtsdaten werden nirgends hingeschickt und nicht gespeichert.</div>
+      <div class="hint">Alles wird nur hier in deinem Browser gerechnet. Für die Ortsvorschläge geht nur der eingetippte Ort an eine öffentliche Ortssuche, Name und Geburtsdaten nie. Gespeichert wird nichts.</div>
     </div>
 
     <div class="card" id="out"><div class="empty">Hier erscheint das Chart, sobald du berechnest.</div></div>
@@ -1837,6 +1846,55 @@ async function bigPage(n) {
   $('pvBig').classList.add('on');
 }
 
+
+// ---------- Ortssuche mit Vorschlägen ----------
+let AC = { t: null, items: [], sel: -1 };
+function acRender() {
+  const box = $('ac');
+  if (!AC.items.length) { box.classList.remove('on'); box.innerHTML = ''; return; }
+  box.innerHTML = AC.items.map((r, i) => `<div data-i="${i}" class="${i === AC.sel ? 'sel' : ''}">${r.name}<br><small>${[r.admin2 && r.admin2 !== r.name ? r.admin2 : '', r.admin1, r.country].filter(Boolean).join(', ')}</small></div>`).join('');
+  box.classList.add('on');
+  box.querySelectorAll('div[data-i]').forEach(d => d.onmousedown = e => { e.preventDefault(); acPick(+d.dataset.i); });
+}
+function acPick(i) {
+  const r = AC.items[i]; if (!r) return;
+  $('place').value = [r.name, r.admin1, r.country].filter(Boolean).join(', ');
+  const sel = $('tz');
+  if (r.timezone) {
+    if (![...sel.options].some(o => o.value === r.timezone)) sel.append(new Option(r.timezone.replace(/_/g, ' '), r.timezone));
+    sel.value = r.timezone;
+    $('acInfo').textContent = 'Zeitzone übernommen ' + r.timezone.replace(/_/g, ' ') + '.';
+  }
+  AC.items = []; AC.sel = -1; acRender();
+}
+async function acSearch(q) {
+  try {
+    const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=8&language=de&format=json&name=' + encodeURIComponent(q));
+    if (!r.ok) throw 0;
+    const j = await r.json();
+    if ($('place').value.trim() !== q) return;
+    AC.items = (j.results || []).filter(x => x.timezone); AC.sel = -1; acRender();
+  } catch (e) { AC.items = []; acRender(); }
+}
+function acInit() {
+  const inp = $('place');
+  inp.addEventListener('input', () => {
+    $('acInfo').textContent = '';
+    clearTimeout(AC.t);
+    const q = inp.value.trim();
+    if (q.length < 2) { AC.items = []; acRender(); return; }
+    AC.t = setTimeout(() => acSearch(q), 300);
+  });
+  inp.addEventListener('keydown', e => {
+    if (!AC.items.length) return;
+    if (e.key === 'ArrowDown') { AC.sel = Math.min(AC.items.length - 1, AC.sel + 1); acRender(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { AC.sel = Math.max(0, AC.sel - 1); acRender(); e.preventDefault(); }
+    else if (e.key === 'Enter') { acPick(AC.sel < 0 ? 0 : AC.sel); e.preventDefault(); }
+    else if (e.key === 'Escape') { AC.items = []; acRender(); }
+  });
+  inp.addEventListener('blur', () => setTimeout(() => { AC.items = []; acRender(); }, 150));
+}
+
 async function runGift(preview) {
   if (!CHART) return;
   const keys = [...document.querySelectorAll('[data-gift]')].filter(c => c.checked).map(c => c.dataset.gift);
@@ -1901,6 +1959,7 @@ async function run(sep) {
   $('gift').onclick = () => runGift(false);
   $('giftPreview').onclick = () => runGift(true);
   $('vorschau').onclick = runPreview;
+  acInit();
   $('pvMore').onclick = morePages;
   $('pvClose').onclick = () => { $('pv').classList.remove('on'); $('pvGrid').innerHTML = ''; PV.doc = null; };
   $('pvX').onclick = () => $('pvBig').classList.remove('on');
@@ -1908,7 +1967,7 @@ async function run(sep) {
   $('pvNext').onclick = () => bigPage(PV.big + 1);
   $('pvBig').onclick = e => { if (e.target === $('pvBig')) $('pvBig').classList.remove('on'); };
   $('clear').onclick = () => {
-    ['name', 'date', 'time', 'place'].forEach(i => $(i).value = '');
+    ['name', 'date', 'time', 'place'].forEach(i => $(i).value = ''); $('acInfo').textContent = '';
     CHART = null; $('utc').textContent = ''; $('status').textContent = ''; $('giftStatus').textContent = '';
     $('out').innerHTML = '<div class="empty">Hier erscheint das Chart, sobald du berechnest.</div>';
     $('mappe').disabled = $('einzeln').disabled = $('gift').disabled = $('vorschau').disabled = $('giftPreview').disabled = true;
