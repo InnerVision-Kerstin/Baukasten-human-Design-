@@ -1689,7 +1689,7 @@ const GROUPS = [
     ['zentren', 'book', 'Die neun Zentren', 'Pro Zentrum die Seite definiert oder offen', true],
     ['kanaele', 'book', 'Die 36 Kanäle', 'Nur ihre definierten Kanäle, je drei Seiten', true],
     ['tore', 'book', 'Die Tore und ihre Linien', 'Deine Fassung, nur ihre aktivierten Tore', true],
-    ['toreKatrin', 'book', 'Die Bedeutung der Tore und Linien', 'Katrins Originaltexte, nur ihre aktivierten Tore', false]
+    ['toreKatrin', 'book', 'Die Bedeutung der Tore und Linien', 'Katrins Texte, pro aktiviertem Tor die Torseite und die Seite mit allen sechs Linien', true]
   ]],
   ['Business', [
     ['marketing', 'book', 'Deine Marketing Tore', 'Nur ihre Tore im G Zentrum und in der Kehle', false]
@@ -1716,7 +1716,7 @@ const GROUPS = [
 ];
 const ALLKEYS = GROUPS.flatMap(g => g[1].map(m => m[0]));
 const PRESETS = [
-  ['Große Mappe', 'Dein Human Design', ['cover', 'overview', 'fear', 'entscheiden', 'tsa', 'profil', 'zentren', 'kanaele', 'tore']],
+  ['Große Mappe', 'Dein Human Design', ['cover', 'overview', 'fear', 'entscheiden', 'tsa', 'profil', 'zentren', 'kanaele', 'toreKatrin']],
   ['Nur Angsttore', 'Deine Angsttore', ['cover', 'fear']],
   ['Ernährung', 'Deine Ernährung nach Human Design', ['cover', 'essen', 'energie', 'amino']],
   ['Gesundheit und Ernährung', 'Dein Körper und deine Gesundheit', ['cover', 'overview', 'fear', 'gesundheit', 'essen', 'energie', 'amino']],
